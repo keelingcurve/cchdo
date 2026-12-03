@@ -1,0 +1,401 @@
+<title>GO-SHIP Data Chain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a hydrographic section read top to bottom. Seven numbered bands, from money to analysis, like depth levels on a station plot. */
+:root {
+  --bg: #f1f5f6;
+  --panel: #ffffff;
+  --ink: #10243a;
+  --muted: #4f6474;
+  --line: #c9d6dd;
+  --accent: #0a6a86;
+  --accent-soft: #d9edf3;
+  --ok: #2c7a4b;
+  --ok-soft: #e1f1e7;
+  --exp: #6a4fb3;
+  --exp-soft: #ece7f8;
+  --tbc: #9a5b06;
+  --tbc-soft: #fbefd9;
+  --risk: #b3261e;
+  --risk-soft: #fbe4e2;
+  --edge: #9fb3bf;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1823; --panel: #132433; --ink: #e3edf2; --muted: #9fb2bf; --line: #27404f;
+    --accent: #5cc3df; --accent-soft: #123a4a; --ok: #6fd19a; --ok-soft: #133524;
+    --exp: #b9a4f5; --exp-soft: #2a2148; --tbc: #f0b45c; --tbc-soft: #3a2a10;
+    --risk: #ff8a80; --risk-soft: #44191a; --edge: #3d5a6b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1823; --panel: #132433; --ink: #e3edf2; --muted: #9fb2bf; --line: #27404f;
+  --accent: #5cc3df; --accent-soft: #123a4a; --ok: #6fd19a; --ok-soft: #133524;
+  --exp: #b9a4f5; --exp-soft: #2a2148; --tbc: #f0b45c; --tbc-soft: #3a2a10;
+  --risk: #ff8a80; --risk-soft: #44191a; --edge: #3d5a6b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); font-weight: 800; line-height: 1.1; }
+h2 { font-size: 1.35rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.mono { font-family: var(--font-mono); font-size: 0.86em; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+header { display: grid; gap: 12px; }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.notice { border: 1px solid var(--tbc); background: var(--tbc-soft); border-radius: 6px; padding: 10px 14px; max-width: 80ch; font-size: 0.93rem; }
+
+/* At a glance */
+.glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 32px; }
+.glance section { display: grid; gap: 8px; align-content: start; min-width: 0; }
+dl { margin: 0; display: grid; gap: 6px; }
+dl div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+dt { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); padding-top: 2px; }
+dd { margin: 0; min-width: 0; font-variant-numeric: tabular-nums; }
+
+/* Legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.chip.ok { color: var(--ok); background: var(--ok-soft); }
+.chip.exp { color: var(--exp); background: var(--exp-soft); }
+.chip.tbc { color: var(--tbc); background: var(--tbc-soft); }
+.chip.risk { color: var(--risk); background: var(--risk-soft); border-color: var(--risk); }
+
+/* Tree */
+.tree-head { display: grid; gap: 10px; }
+.tree { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow-x: auto; }
+.tree-inner { position: relative; min-width: 680px; }
+.tree svg { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: visible; }
+.band { position: relative; z-index: 1; display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 22px 18px; border-top: 1px dashed var(--line); }
+.band:first-child { border-top: 0; }
+.band-label { display: grid; gap: 2px; align-content: start; }
+.band-label .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.band-label .t { font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+.band-label .d { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+.nodes { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: flex-start; }
+.node {
+  appearance: none; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  width: 196px; padding: 9px 11px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel);
+  display: grid; gap: 5px; transition: opacity .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.node:hover { border-color: var(--accent); }
+.node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.node .nm { font-weight: 600; font-size: 0.88rem; line-height: 1.25; }
+.node .sb { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+.node .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.node.has-risk { border-color: var(--risk); }
+.tree.focus .node { opacity: 0.3; }
+.tree.focus .node.is-up, .tree.focus .node.is-down { opacity: 1; }
+.tree.focus .node.is-sel { opacity: 1; box-shadow: 0 0 0 3px var(--accent); border-color: var(--accent); }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.2; opacity: 0.55; }
+.tree.focus .edge { opacity: 0.08; }
+.tree.focus .edge.up { opacity: 1; stroke: var(--tbc); stroke-width: 2; }
+.tree.focus .edge.down { opacity: 1; stroke: var(--accent); stroke-width: 2; }
+
+/* Detail */
+.detail { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 16px 18px; display: grid; gap: 12px; }
+.detail-top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.detail-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.detail-cols > div { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.detail ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 0.9rem; }
+.k-up { color: var(--tbc); font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; }
+.k-down { color: var(--accent); font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; }
+.btn { appearance: none; font: inherit; font-size: 0.82rem; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Weak points and open questions */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px 40px; }
+.two section { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.risks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.risks li { display: grid; gap: 3px; padding-left: 12px; border-left: 3px solid var(--risk); }
+.risks li b { font-weight: 600; }
+.risks li span { color: var(--muted); font-size: 0.9rem; }
+ol.qs { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+footer { font-size: 0.82rem; color: var(--muted); display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 560px) {
+  dl div { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">LTO pilot 2 · US GO-SHIP with CCHDO and R2R · prepared 2026-12-02</span>
+    <h1>GO-SHIP: from ship to science</h1>
+    <p class="lede">US GO-SHIP repeats full-depth hydrographic sections across the ocean basins, each about once a decade, measuring temperature, salt, oxygen, nutrients, carbon and tracers from the surface to the sea floor. This page shows everything the data depend on, from the money and ships to the products that scientists use.</p>
+    <p class="notice"><b>No research runs yet.</b> This is built from the ten prepared query files, NSF's award records and the expert input recorded on 2026-12-02. Facts are labelled by how sure we are. The runs will confirm or correct the rest.</p>
+  </header>
+
+  <div class="glance">
+    <section>
+      <h2>The program</h2>
+      <dl>
+        <div><dt>What</dt><dd>Ship-based repeat lines: full-depth CTD/rosette sections across ocean basins</dd></div>
+        <div><dt>Since</dt><dd>WOCE in the 1990s, CLIVAR/CO₂ Repeat Hydrography from 2003, international GO-SHIP from about 2007</dd></div>
+        <div><dt>Scale</dt><dd>13 of 55 international cross-basin lines; about one US cruise a year; 14 cruises in the 2021 to 2029 award period</dd></div>
+        <div><dt>US lines</dt><dd class="mono">P16 A16 P06 P18 P02 I08/I09 I07 S04P A20/A22, possibly I05 and I07W</dd></div>
+        <div><dt>Measures</dt><dd>CTD T, S, P, O₂; bottle salinity, O₂, nutrients; DIC, alkalinity, pH; CFCs, SF₆; ¹⁴C, ³H/³He; DOC; LADCP; underway; float deployments</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>The money</h2>
+      <dl>
+        <div><dt>Science</dt><dd>NSF <span class="mono">2023545</span> (Scripps, PI Talley) $8.22M and <span class="mono">2023500</span> (UCSB, PI Carlson) $6.80M obligated, 2021-03 to 2029-02</dd></div>
+        <div><dt>Extras</dt><dd>Radiocarbon, tritium/helium, trace metals, microstructure and floats are funded on separate awards</dd></div>
+        <div><dt>NOAA</dt><dd>GOMO leads some lines on NOAA ships; PMEL and AOML carbon work; co-funds CCHDO ($170,000 in FY2023)</dd></div>
+        <div><dt>Ships</dt><dd>Paid apart from the science: NSF ship operations (UNOLS) and NOAA fleet days</dd></div>
+        <div><dt>Archives</dt><dd>CCHDO: NSF <span class="mono">2319079</span>, $3.50M, 2023 to 2028. R2R: NSF <span class="mono">2439640</span>, $5.43M of $8.99M, 2025 to 2029</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>The people</h2>
+      <dl>
+        <div><dt>Program</dt><dd>Lynne Talley and Sarah Purkey (PIs); Alison Macdonald, WHOI (project manager, co-chair); Melissa Miller, Scripps (day-to-day coordination); Brendan Carter (co-chair)</dd></div>
+        <div><dt>CCHDO</dt><dd>Karen Stocks (director; also leads R2R); Carolina Berys (lead data manager); Andrew Barna (lead developer, wrote almost all public code)</dd></div>
+        <div><dt>NSF officers</dt><dd>Sean Kennan (Physical Oceanography); Elizabeth Canuel (Chemical Oceanography)</dd></div>
+        <div><dt>NOAA</dt><dd>David Legler, GOMO director</dd></div>
+        <div><dt>Example</dt><dd>Cruise TN303 is CCHDO expocode <span class="mono">325020131025</span>: CTD and bottle at CCHDO, 15 underway datasets at R2R, 82 datasets at BCO-DMO</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <section class="tree-head">
+    <h2>Dependency tree: observation to analysis</h2>
+    <p>Each line runs from something to what depends on it. Click any box to trace its chain: <span style="color:var(--tbc);font-weight:600">amber</span> shows what it needs, <span style="color:var(--accent);font-weight:600">blue</span> shows what would be hurt if it failed.</p>
+    <div class="legend">
+      <span class="chip ok">Confirmed</span> award records or published page
+      <span class="chip exp">Expert input</span> from the program's own people, runs to cite
+      <span class="chip tbc">To confirm</span> for the runs
+      <span class="chip risk">Weak point</span> one supplier, one person, or a shared failure
+    </div>
+  </section>
+
+  <div class="tree" id="tree">
+    <div class="tree-inner" id="treeInner">
+      <svg id="edges" aria-hidden="true"></svg>
+    </div>
+  </div>
+
+  <div class="detail" id="detail" aria-live="polite"></div>
+
+  <div class="two">
+    <section>
+      <h2>Where it could break</h2>
+      <ul class="risks">
+        <li><b>Ship funding feeds both ends of the chain.</b><span>UNOLS and fleet money carries GO-SHIP's cruises and, through an NSF award to Terry Appelgate's group, part of CCHDO. One cut would stop new cruises and weaken the archive that keeps the old ones. <span class="tag">DIRS-4 · RRS-4</span></span></li>
+        <li><b>One CTD maker in practice.</b><span>Every GO-SHIP cruise found so far used a Sea-Bird SBE 911plus. RBR and NKE make deep CTDs, but none is shown meeting GO-SHIP accuracy on a full-depth cruise. <span class="tag">DIRS-5</span></span></li>
+        <li><b>Reference materials may each come from one place.</b><span>Dickson carbon CRMs (Scripps), IAPSO standard seawater (OSIL), nutrient RMs (KANSO). Without them, carbon, salinity and nutrients lose their common scale. <span class="tag">DIRS-1 · DIRS-5</span></span></li>
+        <li><b>One developer behind CCHDO's code.</b><span>Andrew Barna wrote 97.5% of <span class="mono">hydro</span> and all of <span class="mono">params</span>, <span class="mono">auth</span> and <span class="mono">dpo</span>, plus the Argo CTD Reference Database. <span class="tag">P-4 · D-3</span></span></li>
+        <li><b>Coordination rests on two people.</b><span>A project manager at WHOI and a coordinator at Scripps. Whether the steps are written down is unknown. <span class="tag">P-3 · P-4</span></span></li>
+        <li><b>One funder for the archive since 1992.</b><span>NSF Physical Oceanography has paid for the office without a break, plus a small NOAA share. A gap between awards would hit it directly. <span class="tag">RRS-4</span></span></li>
+      </ul>
+    </section>
+    <section>
+      <h2>What the runs still have to answer</h2>
+      <ol class="qs">
+        <li>Is NCEI's copy of CCHDO still sent 3 to 4 times a year, and when was the last one?</li>
+        <li>Which group does the CTD and chemistry on cruises ODF doesn't sail?</li>
+        <li>The 2021 to 2026 line split: 4 NOAA-led, 9 NSF/UNOLS, 1 joint?</li>
+        <li>What NOAA GOMO's money covers: staff, ship time, labs or hosting.</li>
+        <li>Is BCO-DMO the archive of record for any measurement on an ordinary GO-SHIP cruise?</li>
+        <li>The ages and retirement dates of the ships used, and the cruise schedule after 2026.</li>
+        <li>Whether the NSF awards' yearly increments have been paid on time since 2025.</li>
+        <li>CCHDO's backups, fixity checks, certification and disaster recovery plan.</li>
+        <li>Who could replace each single supplier and each key person.</li>
+      </ol>
+    </section>
+  </div>
+
+  <footer>
+    <span>Sources: <span class="mono">lto/programs/go-ship/</span> (Parts 1 to 5, run sheet, expert input items 1 to 28), <span class="mono">lto/archives/cchdo/</span>, <span class="mono">lto/archives/r2r/</span>, <span class="mono">lto/batches/P0_batch-02_oceans-must-save.md</span>. Award amounts are NSF obligations as listed on 2026-12-02.</span>
+    <span>R* subcategory codes (P, D, DIRS, RRS) follow the project's scoring rules.</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var BANDS = [
+    { n: "01", t: "Funding and coordination", d: "Who pays and who organizes" },
+    { n: "02", t: "Ships", d: "GO-SHIP owns none" },
+    { n: "03", t: "Instruments and standards", d: "What makes cruises comparable" },
+    { n: "04", t: "At sea: measurements", d: "Sampling and shipboard analysis" },
+    { n: "05", t: "After the cruise", d: "Calibration, QC, archive teams" },
+    { n: "06", t: "Archives and copies", d: "Where the record lives" },
+    { n: "07", t: "Synthesis and analysis", d: "What science is built on it" }
+  ];
+  // status: ok | exp | tbc ; risk: label or "" ; deps: upstream ids
+  var N = [
+    { id: "nsf", b: 0, nm: "NSF science awards", sb: "2023545 Scripps · 2023500 UCSB, 2021 to 2029", st: "ok", risk: "", deps: [],
+      note: "Two collaborative continuing grants, $15.0M obligated so far. Cover hydrography, the carbon system and CFCs/SF₆ on 14 cruises." },
+    { id: "extra", b: 0, nm: "Separate tracer awards", sb: "¹⁴C, ³H/³He, trace metals, microstructure, floats", st: "ok", risk: "", deps: [],
+      note: "Named as 'separately funded' in the award abstract. Examples: radiocarbon 2046987 (UW) and 2046475 (WHOI); P18 tritium/helium 1947640 and 1947822." },
+    { id: "gomo", b: 0, nm: "NOAA GOMO", sb: "NOAA-led lines, PMEL/AOML carbon, CCHDO share", st: "ok", risk: "", deps: [],
+      note: "Confirmed as a co-funder of GO-SHIP and CCHDO (NOAA award NA25NMFX432C0003; $170,000 to CCHDO in FY2023). What the money covers is for the runs." },
+    { id: "shipfund", b: 0, nm: "Ship-time funding", sb: "NSF ship operations (UNOLS) · NOAA fleet days", st: "exp", risk: "Shared failure", deps: [],
+      note: "Paid separately from the science. Also supports CCHDO through an NSF award to Terry Appelgate's group, so a cut here reaches both the cruises and the archive." },
+    { id: "office", b: 0, nm: "Program office", sb: "Macdonald (WHOI) · Miller (Scripps) · intl office · OceanOPS", st: "exp", risk: "Two people", deps: [],
+      note: "Project manager and day-to-day coordinator plan cruises, lines and berths. The international GO-SHIP office sets standards; OceanOPS tracks cruises." },
+    { id: "archfund", b: 0, nm: "NSF archive awards", sb: "CCHDO 2319079 · R2R 2439640", st: "ok", risk: "", deps: [],
+      note: "CCHDO: $3.50M, 2023 to 2028, one NSF funder since 1992. R2R: $5.43M of $8.99M obligated, 2025 to 2029, lead moved from Columbia to Scripps in 2025." },
+
+    { id: "unols", b: 1, nm: "UNOLS research ships", sb: "Run by Scripps, WHOI, UW and others", st: "ok", risk: "Aging fleet?", deps: ["shipfund", "office"],
+      note: "Scheduling and foreign clearances are outside services. Ship ages and retirements are for Part 5." },
+    { id: "brown", b: 1, nm: "NOAA Ronald H. Brown", sb: "NOAA-led lines", st: "ok", risk: "", deps: ["shipfund", "gomo", "office"],
+      note: "NOAA's ship for its share of the lines. The line split (4 NOAA-led, 9 NSF/UNOLS, 1 joint) is still to confirm." },
+    { id: "intl", b: 1, nm: "Other nations' ships", sb: "UK, Germany, Japan, Australia and 13+ more", st: "exp", risk: "", deps: ["office"],
+      note: "Any full-depth survey to the CLIVAR standard at GO-SHIP resolution counts. Part 5 checks whether they could cover a US line." },
+
+    { id: "ctd", b: 2, nm: "CTD, rosette, LADCP", sb: "Sea-Bird SBE 911plus; RBR and NKE possible", st: "exp", risk: "One maker", deps: ["nsf"],
+      note: "Web search 2026-12-02 found only Sea-Bird on GO-SHIP cruises. Factory calibration is a further outside service." },
+    { id: "rm", b: 2, nm: "Reference materials", sb: "Dickson CRMs · IAPSO seawater (OSIL) · KANSO nutrients", st: "tbc", risk: "One source each?", deps: [],
+      note: "Put every lab on the same scale. Single-supplier status could not be confirmed and is left for Parts 2 and 5." },
+    { id: "std", b: 2, nm: "Methods and accuracy", sb: "GO-SHIP Repeat Hydrography Manual + GLODAP standards", st: "exp", risk: "", deps: ["office"],
+      note: "The manual sets methods and required accuracy; GLODAP's secondary QC thresholds decide what is adjusted later." },
+
+    { id: "hydro", b: 3, nm: "Hydrography", sb: "CTD, salinity, O₂, nutrients: ODF on its cruises", st: "exp", risk: "", deps: ["unols", "brown", "ctd", "rm", "std", "nsf"],
+      note: "Scripps ODF does the chemical and physical work on the cruises it sails. Who does it on the others is for Parts 1 and 2." },
+    { id: "carbon", b: 3, nm: "Carbon system", sb: "DIC, alkalinity, pH, DOC: PMEL, AOML, universities", st: "ok", risk: "", deps: ["unols", "brown", "rm", "std", "gomo", "nsf"],
+      note: "Measured at sea against Dickson CRMs." },
+    { id: "tracer", b: 3, nm: "Tracers and isotopes", sb: "CFCs, SF₆, ¹⁴C, ³H/³He: Miami, LDEO, NOSAMS, labs abroad", st: "exp", risk: "Small labs", deps: ["unols", "brown", "extra", "nsf"],
+      note: "Part 3 expects some to be one-lab measurements with one or two people, and asks who could take over." },
+    { id: "underway", b: 3, nm: "Underway ship data", sb: "ADCP, TSG, met, navigation, bathymetry", st: "ok", risk: "", deps: ["unols", "brown"],
+      note: "Collected by the ship's own systems, not by GO-SHIP groups." },
+    { id: "floats", b: 3, nm: "Argo and BGC-Argo deployments", sb: "Partner, not a dependency", st: "exp", risk: "", deps: ["unols", "brown"],
+      note: "Floats launched from GO-SHIP cruises; the CTD casts become their reference profiles." },
+
+    { id: "qc", b: 4, nm: "Calibration and QC", sb: "Bottle-corrected CTD, WOCE flags 2/3/4, merged files", st: "exp", risk: "", deps: ["hydro", "carbon", "tracer", "std"],
+      note: "Final CTD calibration against bottle samples; each value flagged (2 good, 3 questionable, 4 bad). Whether ODF does post-cruise processing is to confirm." },
+    { id: "cteam", b: 4, nm: "CCHDO data team and code", sb: "Stocks, Berys, 2 data managers, Barna (code)", st: "ok", risk: "One developer", deps: ["archfund", "gomo", "shipfund"],
+      note: "Almost all public code (hydro, params, auth, dpo) by one developer. Who else can deploy and run it is a Part 3 and A2 question." },
+
+    { id: "cchdo", b: 5, nm: "CCHDO", sb: "Archive of record for CTD and bottle data · 2,500+ expeditions", st: "ok", risk: "", deps: ["qc", "cteam"],
+      note: "WHP-Exchange and CF netCDF, cruise pages with full change history. At WHOI 1992, Scripps since 1997, CCHDO since 2003." },
+    { id: "r2r", b: 5, nm: "R2R", sb: "Archive of record for underway data, whole US fleet", st: "ok", risk: "", deps: ["underway", "archfund"],
+      note: "Submits to NCEI for long-term archive. Its own products are marked 'for evaluation only'." },
+    { id: "bco", b: 5, nm: "BCO-DMO", sb: "Per-measurement datasets on some cruises", st: "tbc", risk: "", deps: ["carbon", "tracer"],
+      note: "TN303 has 82 datasets there, but it was a GEOTRACES cruise. Part 1 decides whether BCO-DMO needs its own runs." },
+    { id: "ncei", b: 5, nm: "NOAA NCEI", sb: "Full CCHDO copy 3 to 4×/yr · OCADS · WOD · R2R", st: "exp", risk: "", deps: ["cchdo", "r2r", "carbon"],
+      note: "The independent copy for RRS-1. Whether transfers still happen is for CCHDO A2." },
+    { id: "ucsd", b: 5, nm: "UC San Diego Library", sb: "CCHDO snapshots, DOI 10.6075/J0CCHAM8", st: "ok", risk: "Same campus", deps: ["cchdo"],
+      note: "May not count as a geographically independent copy." },
+
+    { id: "glodap", b: 6, nm: "GLODAP", sb: "Secondary QC, adjusted carbon and nutrients", st: "exp", risk: "", deps: ["cchdo", "ncei"],
+      note: "Cross-cruise consistency checks and the global carbon synthesis." },
+    { id: "woa", b: 6, nm: "World Ocean Database and Atlas", sb: "Global profile database and climatology", st: "exp", risk: "", deps: ["ncei", "cchdo"],
+      note: "NSF award 2319079 names the World Ocean Atlas as a product CCHDO feeds." },
+    { id: "argo", b: 6, nm: "Argo salinity correction", sb: "CCHDO's Argo CTD Reference Database (2025)", st: "exp", risk: "", deps: ["cchdo", "floats"],
+      note: "Argo float salinity drift is corrected against GO-SHIP-quality casts, so losing GO-SHIP weakens Argo." },
+    { id: "ohc", b: 6, nm: "Heat, carbon and circulation science", sb: "Ocean heat content, anthropogenic CO₂, deep warming", st: "exp", risk: "", deps: ["glodap", "woa", "argo", "cchdo"],
+      note: "Decadal change in the deep ocean is only visible because the same lines are repeated to the same standard." }
+  ];
+
+  var byId = {}; N.forEach(function (x) { byId[x.id] = x; x.kids = []; });
+  N.forEach(function (x) { x.deps.forEach(function (d) { byId[d].kids.push(x.id); }); });
+  var STL = { ok: "Confirmed", exp: "Expert input", tbc: "To confirm" };
+
+  var inner = document.getElementById("treeInner");
+  var svg = document.getElementById("edges");
+  var tree = document.getElementById("tree");
+  var detail = document.getElementById("detail");
+  var els = {};
+
+  BANDS.forEach(function (band, i) {
+    var row = document.createElement("div"); row.className = "band";
+    var lab = document.createElement("div"); lab.className = "band-label";
+    lab.innerHTML = '<span class="n">' + band.n + '</span><span class="t">' + band.t + '</span><span class="d">' + band.d + '</span>';
+    var box = document.createElement("div"); box.className = "nodes";
+    N.filter(function (x) { return x.b === i; }).forEach(function (x) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "node" + (x.risk ? " has-risk" : "");
+      b.id = "node-" + x.id;
+      b.innerHTML = '<span class="nm">' + x.nm + '</span><span class="sb">' + x.sb + '</span><span class="chips"><span class="chip ' + x.st + '">' + STL[x.st] + '</span>' + (x.risk ? '<span class="chip risk">' + x.risk + '</span>' : '') + '</span>';
+      b.addEventListener("click", function () { select(sel === x.id ? null : x.id); });
+      els[x.id] = b; box.appendChild(b);
+    });
+    row.appendChild(lab); row.appendChild(box); inner.appendChild(row);
+  });
+
+  function walk(id, key, out) { byId[id][key].forEach(function (n) { if (!out[n]) { out[n] = 1; walk(n, key, out); } }); return out; }
+
+  var paths = [];
+  function draw() {
+    var r0 = inner.getBoundingClientRect();
+    svg.setAttribute("width", inner.scrollWidth); svg.setAttribute("height", inner.scrollHeight);
+    svg.setAttribute("viewBox", "0 0 " + inner.scrollWidth + " " + inner.scrollHeight);
+    svg.innerHTML = ""; paths = [];
+    N.forEach(function (x) {
+      x.deps.forEach(function (d) {
+        var a = els[d].getBoundingClientRect(), c = els[x.id].getBoundingClientRect();
+        var x1 = a.left + a.width / 2 - r0.left, y1 = a.bottom - r0.top;
+        var x2 = c.left + c.width / 2 - r0.left, y2 = c.top - r0.top;
+        var dy = Math.max(30, (y2 - y1) * 0.5);
+        var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", "M" + x1 + "," + y1 + " C" + x1 + "," + (y1 + dy) + " " + x2 + "," + (y2 - dy) + " " + x2 + "," + y2);
+        p.setAttribute("class", "edge");
+        svg.appendChild(p); paths.push({ p: p, a: d, b: x.id });
+      });
+    });
+    paint();
+  }
+
+  var sel = "shipfund";
+  function paint() {
+    var up = {}, down = {};
+    if (sel) { up = walk(sel, "deps", {}); down = walk(sel, "kids", {}); up[sel] = down[sel] = 1; }
+    tree.classList.toggle("focus", !!sel);
+    N.forEach(function (x) {
+      var e = els[x.id];
+      e.classList.toggle("is-sel", x.id === sel);
+      e.classList.toggle("is-up", !!up[x.id] && x.id !== sel);
+      e.classList.toggle("is-down", !!down[x.id] && x.id !== sel);
+      e.setAttribute("aria-pressed", x.id === sel ? "true" : "false");
+    });
+    paths.forEach(function (o) {
+      o.p.classList.toggle("up", !!(sel && up[o.a] && up[o.b]));
+      o.p.classList.toggle("down", !!(sel && down[o.a] && down[o.b]));
+    });
+    renderDetail(up, down);
+  }
+
+  function li(ids) {
+    if (!ids.length) return '<p class="tag">Nothing</p>';
+    return "<ul>" + ids.map(function (i) { return "<li>" + byId[i].nm + "</li>"; }).join("") + "</ul>";
+  }
+  function renderDetail(up, down) {
+    if (!sel) {
+      detail.innerHTML = '<h3>Click a box above to trace it</h3><p>The panel then lists what that box depends on and everything downstream that would be hurt if it failed.</p>';
+      return;
+    }
+    var x = byId[sel];
+    var ups = Object.keys(up).filter(function (i) { return i !== sel; });
+    var downs = Object.keys(down).filter(function (i) { return i !== sel; });
+    detail.innerHTML =
+      '<div class="detail-top"><div style="display:grid;gap:4px"><span class="eyebrow">' + BANDS[x.b].n + ' · ' + BANDS[x.b].t + '</span><h3 style="font-size:1.15rem">' + x.nm + '</h3></div>' +
+      '<button class="btn" type="button" id="clearSel">Clear selection</button></div>' +
+      '<p>' + x.note + '</p>' +
+      '<div class="detail-cols"><div><span class="k-up">Needs (' + ups.length + ')</span>' + li(ups) + '</div>' +
+      '<div><span class="k-down">Would hurt if it failed (' + downs.length + ')</span>' + li(downs) + '</div></div>';
+    document.getElementById("clearSel").addEventListener("click", function () { select(null); });
+  }
+  function select(id) { sel = id; paint(); }
+
+  draw();
+  window.addEventListener("resize", function () { draw(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  if (window.ResizeObserver) new ResizeObserver(function () { draw(); }).observe(inner);
+})();
+</script>
